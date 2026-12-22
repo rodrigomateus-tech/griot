@@ -5,4 +5,7 @@ __pycache__/
 runs/
 sandbox/*
 !sandbox/.gitkeep
+IDEIA.md
 docs/prototipo/
+docs/ideias/*
+!docs/ideias/exemplo-ideia.md

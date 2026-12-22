@@ -26,9 +26,20 @@ A escrita de arquivos é controlada por uma trava em código (`src/griot/ferrame
 
 ## Chave de API e uso em outros projetos
 
-Para rodar o Griot de verdade, cada pessoa precisa configurar sua própria chave da API do Gemini no arquivo `.env` local, criado a partir de `.env.example`. O `.env` já está no `.gitignore` para não ir para o Git.
+Para rodar o Griot de verdade, cada pessoa precisa configurar dois arquivos locais a partir dos modelos do repositório:
 
-Para usar o Griot em outro projeto ou nova ideia, basta editar o `IDEIA.md` com o novo escopo e apontar a pasta de destino com `--dir` ou `GRIOT_DIR`.
+1. **Chave da API (`.env`):** copie `.env.example` para `.env` e adicione sua própria chave do Gemini.
+2. **Ideia do ciclo (`IDEIA.md`):** copie `IDEIA.example.md` para `IDEIA.md` e descreva o objetivo e o escopo do projeto que você quer construir.
+
+Tanto `.env` quanto `IDEIA.md` (além dos arquivos em `docs/prototipo/` e dos seus registros pessoais em `docs/ideias/`) já estão no `.gitignore` para não irem para o Git.
+
+Para usar o Griot em outro projeto ou nova ideia, basta atualizar o seu `IDEIA.md` local, arquivar o ciclo anterior em `docs/ideias/` se quiser manter o histórico e apontar a pasta de destino com `--dir` ou `GRIOT_DIR`.
+
+## Como funciona a pasta `docs/ideias/`
+
+A pasta `docs/ideias/` serve como caderno local para guardar o histórico e os registros de cada ciclo de ideia trabalhado com o Griot (como `docs/ideias/AAAA-MM-nome-do-projeto.md`).
+
+Por segurança e privacidade, o `.gitignore` ignora tudo dentro de `docs/ideias/` e mantém versionado apenas [docs/ideias/exemplo-ideia.md](docs/ideias/exemplo-ideia.md) como modelo de referência.
 
 ## Instalação e comandos
 
@@ -50,19 +61,24 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 2. Configurar o arquivo `.env`
+### 2. Configurar `.env` e `IDEIA.md`
 
-Copie `.env.example` para `.env` e coloque a sua chave em `LLM_API_KEY`:
+Copie `.env.example` para `.env` e `IDEIA.example.md` para `IDEIA.md`:
 
 ```powershell
 Copy-Item .env.example .env
+Copy-Item IDEIA.example.md IDEIA.md
 ```
+
+No `.env`, preencha `LLM_API_KEY` com a sua chave do Gemini:
 
 ```env
 LLM_PROVIDER=gemini
 LLM_API_KEY=sua_chave_aqui
 LLM_MODEL=gemini-3.5-flash-lite
 ```
+
+Depois, edite o seu `IDEIA.md` local com o escopo do projeto que o Griot vai ajudar a construir.
 
 Se quiser fixar outra pasta padrão sem passar `--dir` toda vez, adicione `GRIOT_DIR=caminho/da/pasta` no `.env` ou nas variáveis de ambiente do sistema.
 
@@ -89,10 +105,11 @@ python -m griot --help
 ## Estrutura de arquivos
 
 - `AGENT.md`: regras fixas de conduta, fluxo de trabalho e segurança do Griot.
-- `IDEIA.md`: descrição e critérios de pronto do ciclo atual.
-- `.env.example`: modelo de configuração sem credenciais reais.
+- `IDEIA.example.md`: modelo de PRD do ciclo para copiar localmente como `IDEIA.md`.
+- `.env.example`: modelo de configuração sem credenciais reais para copiar como `.env`.
 - `requirements.txt`: dependências Python (`google-genai`, `python-dotenv` e `pytest`).
-- `docs/prototipo/`: pasta padrão onde o protótipo alvo é gerado.
+- `docs/ideias/exemplo-ideia.md`: modelo versionado para registrar o histórico local de ideias em `docs/ideias/`.
+- `docs/prototipo/`: pasta padrão local (ignorada pelo Git) onde o protótipo alvo é gerado.
 - `src/griot/cli.py`: loop de conversa no terminal, suporte a `--help` e `--dir` e retry para erro 503.
 - `src/griot/contexto.py`: identifica a raiz do repositório e lê `AGENT.md` e `IDEIA.md`.
 - `src/griot/ferramentas.py`: trava física de diretório e confirmação humana antes de gravar.
