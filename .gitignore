@@ -5,3 +5,4 @@ __pycache__/
 runs/
 sandbox/*
 !sandbox/.gitkeep
+docs/prototipo/
