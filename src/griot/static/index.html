@@ -45,6 +45,7 @@ html[data-apoio=ligado] .g .cv:not(:hover,:focus-within,[data-on=true]) .x .xt{d
 @media(max-width:860px){.hd{gap:4px!important} .nb{position:absolute;top:1px;right:-1px;min-width:18px!important;padding:0 4px!important;font-size:12px!important;line-height:18px!important} html[data-texto=ampliado] .g .hd .b{min-height:44px!important;min-width:44px} html[data-texto=ampliado] .g .side{width:min(330px,88vw)!important} .hd .xt{display:none!important}}
 ui-se,ui-lista{display:contents}
 .logo-mark{display:block;position:relative;width:48px;height:48px;margin:-2px 0;flex:none;overflow:hidden;background:transparent}
+.logo-mark-sm{width:30px;height:30px;margin:1px 0 0}
 .logo-mark img{position:absolute;width:180%;height:180%;left:-40%;top:-22.3%;max-width:none;display:block;pointer-events:none;filter:drop-shadow(0 0 1px rgba(246,242,234,.22))}
 html[data-tema=claro] .logo-mark img{filter:none}
 </style>
@@ -105,7 +106,7 @@ html[data-tema=claro] .logo-mark img{filter:none}
 <ui-lista list="{{ msgs }}" as="m">
 <div style="display: flex; flex-direction: column">
 <ui-se value="{{ m.eu }}"><div class="in" style="align-self: flex-end; max-width: 82%; background: var(--user-bg); padding: 12px 18px; border-radius: 18px 18px 4px 18px; display: flex; flex-direction: column; gap: 8px"><span class="xb" style="font-size: calc(15px * var(--fs)); font-weight: 600">Você</span><ui-lista list="{{ m.imgs }}" as="i"><img src="{{ i.url }}" alt="{{ i.nome }}" style="max-width: 100%; max-height: 220px; border-radius: 10px; display: block"></ui-lista><ui-se value="{{ m.temTexto }}"><p class="p" style="white-space: pre-wrap; overflow-wrap: anywhere">{{ m.t }}</p></ui-se></div></ui-se>
-<ui-se value="{{ m.ele }}"><article class="in tn" aria-label="Resposta do Griot" style="display: flex; flex-direction: column; gap: 10px"><div style="display: flex; align-items: center; justify-content: space-between; height: 26px"><span style="font-size: calc(15px * var(--fs)); font-weight: 600; color: var(--muted)">Griot<ui-se value="{{ m.temRetry }}"><span> · {{ m.retryInfo }}</span></ui-se></span><button class="b ic cp" onClick="{{ m.copia }}" style="padding: 0 10px; font-size: calc(15px * var(--fs)); margin-right: -10px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15H4V4h11v1"></path></svg>Copiar</button></div><p class="p" style="white-space: pre-wrap; overflow-wrap: anywhere">{{ m.t }}</p></article></ui-se>
+<ui-se value="{{ m.ele }}"><article class="in tn" aria-label="Resposta do Griot" style="display: flex; align-items: flex-start; gap: 12px"><ui-se value="{{ logoOk }}"><span class="logo-mark logo-mark-sm" aria-hidden="true"><img src="assets/griot-logo.png" alt="" onError="{{ logoFalhou }}"></span></ui-se><ui-se value="{{ logoRuim }}"><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true" style="display: block; flex: none; margin-top: 2px"><path fill="var(--copa)" d="M7.500 20.500a5.500 5.500 0 0 1-3.300-9.900A6 6 0 0 1 10 4.700a7 7 0 0 1 12 0 6 6 0 0 1 5.800 5.900 5.500 5.500 0 0 1-3.300 9.900z"></path><path d="M16 30V20M16 21.500L9.500 14M16 19.500L21.500 11.500M16 25c-1 3-3.500 4.500-7.500 5M16 25c1 3 3.500 4.500 7.500 5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="var(--bg)" stroke-width="5.400"></path><path d="M16 30V20M16 21.500L9.500 14M16 19.500L21.500 11.500M16 25c-1 3-3.500 4.500-7.500 5M16 25c1 3 3.500 4.500 7.500 5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="var(--tronco)" stroke-width="2.300"></path></svg></ui-se><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px"><div style="display: flex; align-items: flex-start; gap: 12px"><p class="p" style="flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere">{{ m.t }}</p><button class="b ic cp" onClick="{{ m.copia }}" aria-label="Copiar resposta" style="flex: none; padding: 0 10px; font-size: calc(15px * var(--fs)); margin: -6px -10px 0 0"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15H4V4h11v1"></path></svg>Copiar</button></div><ui-se value="{{ m.temRetry }}"><p style="margin: 0; font-size: calc(14px * var(--fs)); color: var(--muted)">{{ m.retryInfo }}</p></ui-se></div></article></ui-se>
 <ui-se value="{{ m.bloqueio }}"><div class="in" role="alert" style="background: var(--diff-del); color: var(--diff-del-text); border-radius: 12px; padding: 12px 16px; font-size: calc(15px * var(--fs))"><strong>Trava física acionada</strong> · <span class="m">{{ m.caminho }}</span> — {{ m.t }}</div></ui-se>
 <ui-se value="{{ m.ehProposta }}"><section class="card in" ref="{{ m.cardRef }}" tabindex="0" aria-labelledby="{{ m.arqId }}" onKeyDown="{{ m.atalhos }}" style="background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden">
 <div style="padding: 16px 20px 12px; display: flex; flex-direction: column; gap: 6px">
@@ -726,6 +727,7 @@ class Griot extends Componente {
     if (this.abortAtual) this.abortAtual.abort();
     const ctrl = new AbortController();
     this.abortAtual = ctrl;
+    this.operacaoAtual = operacao;
 
     const rotulo = operacao.tipo === 'decisao'
       ? (operacao.decisao === 'aprovar' ? 'Gravando arquivo aprovado…' : 'Notificando o Griot…')
@@ -960,9 +962,14 @@ class Griot extends Componente {
   paraPensar() {
     const id = this.v().pensa;
     if (this.abortAtual) { this.abortAtual.abort(); this.abortAtual = null; }
+    const opAtual = this.operacaoAtual;
+    this.operacaoAtual = null;
+    if (id && opAtual && opAtual.tipo === 'decisao') {
+      this.atualizaProposta(id, opAtual.propId, { ocupado: false });
+    }
     const c = this.v().convs.find((x) => x.id === id);
     const u = c && c.msgs.filter((m) => m.q === 'eu').pop();
-    const operacao = u ? { tipo: 'chat', texto: u.t || '', anexos: u.imgs || [] } : null;
+    const operacao = opAtual || (u ? { tipo: 'chat', texto: u.t || '', anexos: u.imgs || [] } : null);
     this.setState({ pensa: null });
     if (id) this.poe(id, { q: 'nota', t: 'Você parou a resposta.', operacao });
     this.foca(this.campo);

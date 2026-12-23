@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "griot"
+version = "0.2.0"
+description = "Griot — agente de engenharia supervisionado (human-in-the-loop) em CLI e interface web local."
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [
+    { name = "Rodrigo Mateus Marques da Silva" },
+]
+dependencies = [
+    "google-genai",
+    "python-dotenv",
+    "fastapi",
+    "uvicorn",
+]
+
+[project.optional-dependencies]
+ui = ["rich"]
+dev = ["pytest"]
+
+[project.scripts]
+griot = "griot.cli:executar_cli"
+griot-web = "griot.web:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+griot = ["static/*.html"]
