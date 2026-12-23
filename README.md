@@ -1,49 +1,45 @@
 # Griot
 
-**Griot** (também grafado *griô*, ou *griotte* no feminino) é uma figura tradicional da África Ocidental: historiador, contador de histórias, poeta, conselheiro e músico responsável por preservar e transmitir a memória coletiva por meio da oralidade.
+Usar modelos de linguagem para programar costuma trazer um dilema direto: quanto mais autonomia você entrega ao agente, maior o risco de ele sobrescrever arquivos sensíveis, fugir do escopo combinado ou aplicar mudanças silenciosas no repositório.
 
-Este projeto leva essa ideia para a engenharia de software. O **Griot** é um agente de linha de comando que lê o contexto do seu projeto (`AGENT.md` e `IDEIA.md`), mantém a continuidade entre cada etapa e constrói o código junto com você, sempre sob supervisão humana.
+O **Griot** nasceu do zero, em **Python e FastAPI**, justamente para resolver esse problema. Ele é um projeto de engenharia de software supervisionada focado em **execução assistida por LLM com aprovação humana explícita (*human-in-the-loop*) e isolamento físico de escrita**.
 
-## O que é e como funciona
+Na tradição da África Ocidental, o *griot* (ou *griô*) é o guardião da memória coletiva, responsável por preservar a história e manter a continuidade entre gerações. Levado para o desenvolvimento de software, o agente lê o contexto do projeto, mantém a coerência entre cada decisão e propõe código de forma transparente — mas nunca grava nada sem a sua permissão.
 
-O Griot é um agente CLI de engenharia supervisionado (*human-in-the-loop*), escrito em Python e integrado à API do Gemini (`google-genai`).
+---
 
-1. **Leitura de contexto:** ao iniciar, o agente carrega `AGENT.md` (regras fixas de trabalho e segurança) e `IDEIA.md` (objetivo e escopo do ciclo atual) como instrução de sistema.
-2. **Proposta com prévia:** antes de criar ou atualizar qualquer arquivo, o Griot mostra no terminal o caminho relativo, se vai criar ou sobrescrever, um resumo da mudança, o tamanho e uma prévia do conteúdo.
-3. **Aprovação humana obrigatória:** nada é gravado sem a sua confirmação direta no terminal:
-   - `[A] Aprovar`: grava o arquivo em UTF-8 na pasta permitida.
-   - `[E] Editar`: pausa sem gravar, pergunta qual ajuste você quer fazer e devolve a instrução ao agente para revisar a proposta.
-   - `[C] Cancelar`: cancela a operação sem alterar nenhum arquivo.
-4. **Retry automático:** quando a API retorna o erro temporário `503 UNAVAILABLE`, o CLI tenta novamente até 3 vezes (com pausas de 1s, 2s e 4s) sem derrubar a sessão.
+## Como o Griot funciona na prática
 
-## Segurança e trava física
+Em vez de confiar apenas em instruções de texto para conter o modelo, o Griot combina regras de contexto com travas determinísticas escritas em código Python:
 
-A escrita de arquivos é controlada por uma trava em código (`src/griot/ferramentas.py`), sem depender da boa vontade do modelo:
+- **Duas interfaces sobre o mesmo núcleo:** você escolhe entre trabalhar no terminal (CLI minimalista com suporte opcional a `rich` e fallback limpo em ANSI ou ASCII puro) ou na interface web local em FastAPI (`127.0.0.1:8000`), construída em HTML, CSS e JavaScript puros, sem etapa de build, com temas claro e escuro, painel de acessibilidade e anexos de imagem de até 5 MB.
+- **Aprovação humana obrigatória:** sempre que o modelo propõe criar ou alterar um arquivo, a execução pausa e mostra o caminho, o resumo e a prévia (com diff linha a linha na interface web). Você decide se quer **Aprovar** (`A`), **Editar** antes de gravar (`E`) ou **Cancelar** (`C`).
+- **Trava física de escrita em `src/griot/ferramentas.py`:** toda proposta passa por `resolver_caminho_seguro` antes mesmo de ir para a prévia e é revalidada em `gravar_arquivo_aprovado` no instante da gravação. Por padrão, apenas `docs/prototipo/` aceita escrita (configurável por `--dir` ou pela variável `GRIOT_DIR`). Qualquer tentativa de usar `..`, caminhos absolutos, prefixos de unidade ou tocar áreas protegidas (`src`, `.env`, `.git`, `.venv`, `AGENT.md`, `IDEIA.md`, `requirements.txt` e a própria raiz) é recusada automaticamente.
+- **Identidade blindada em `src/griot/identidade.py` e `src/griot/contexto.py`:** a constante `IDENTIDADE_GRIOT` entra sempre no topo do *system instruction* com autoridade máxima. Os arquivos `AGENT.md` (padrões do projeto) e `IDEIA.md` (requisitos do ciclo atual) entram em seguida como contexto secundário, sem poder para redefinir o papel do agente nem desativar as travas de segurança.
+- **Edição segura de `IDEIA.md` com detecção de conflito:** na interface web, a gaveta de edição de `IDEIA.md` acompanha o hash SHA-256 e a data de modificação (`mtime`) do arquivo no disco. Se você editar o arquivo por fora (no VS Code ou terminal), o servidor responde com HTTP `409`, evita sobrescrita acidental e oferece comparação direta antes de salvar.
+- **Resiliência contra `503 UNAVAILABLE`:** quando a API do Gemini fica temporariamente sobrecarregada, o Griot faz retentativas automáticas com intervalos crescentes (`1s`, `2s` e `4s`) e preserva sua mensagem, permitindo **Tentar agora** ou **Parar** tanto no terminal quanto na interface web.
 
-- **Pasta permitida:** o Griot usa primeiro o caminho passado em `--dir`; se não for informado, usa a variável de ambiente `GRIOT_DIR`; se nenhuma das duas estiver definida, usa `docs/prototipo/` como padrão.
-- **Caminhos bloqueados:** qualquer tentativa de escapar da pasta permitida com `..`, usar caminhos absolutos, prefixos de unidade (`:`) ou gravar em áreas protegidas do repositório (`.env`, `.env.example`, `src`, `.git`, `.venv`, `AGENT.md`, `IDEIA.md`, `requirements.txt` e a própria raiz do projeto) é recusada automaticamente.
-- A ferramenta exposta ao modelo aceita apenas `caminho_relativo`, `conteudo` e `resumo`, sem permitir que o modelo altere a pasta autorizada.
+---
 
-## Chave de API e uso em outros projetos
+## Demonstração visual
 
-Para rodar o Griot de verdade, cada pessoa precisa configurar dois arquivos locais a partir dos modelos do repositório:
+Os prints oficiais da versão atual ficam organizados em `docs/assets/`:
 
-1. **Chave da API (`.env`):** copie `.env.example` para `.env` e adicione sua própria chave do Gemini.
-2. **Ideia do ciclo (`IDEIA.md`):** copie `IDEIA.example.md` para `IDEIA.md` e descreva o objetivo e o escopo do projeto que você quer construir.
+- **Interface web local (`http://127.0.0.1:8000`):** `docs/assets/web-ui.png`
+- **Sessão no terminal com o wordmark limpo do Griot:** `docs/assets/cli-session.png`
 
-Tanto `.env` quanto `IDEIA.md` (além dos arquivos em `docs/prototipo/` e dos seus registros pessoais em `docs/ideias/`) já estão no `.gitignore` para não irem para o Git.
+```markdown
+![Interface web local do Griot](docs/assets/web-ui.png)
+![Sessão do Griot no terminal](docs/assets/cli-session.png)
+```
 
-Para usar o Griot em outro projeto ou nova ideia, basta atualizar o seu `IDEIA.md` local, arquivar o ciclo anterior em `docs/ideias/` se quiser manter o histórico e apontar a pasta de destino com `--dir` ou `GRIOT_DIR`.
+Para adicionar os prints após rodar localmente, salve as capturas exatamente nesses dois caminhos em `docs/assets/` e substitua o bloco acima pelas imagens diretas.
 
-## Como funciona a pasta `docs/ideias/`
+---
 
-A pasta `docs/ideias/` serve como caderno local para guardar o histórico e os registros de cada ciclo de ideia trabalhado com o Griot (como `docs/ideias/AAAA-MM-nome-do-projeto.md`).
+## Instalação e configuração
 
-Por segurança e privacidade, o `.gitignore` ignora tudo dentro de `docs/ideias/` e mantém versionado apenas [docs/ideias/exemplo-ideia.md](docs/ideias/exemplo-ideia.md) como modelo de referência.
-
-## Instalação e comandos
-
-### 1. Criar ambiente virtual e instalar dependências
+### 1. Crie o ambiente virtual e instale as dependências
 
 No Windows (PowerShell):
 
@@ -51,6 +47,12 @@ No Windows (PowerShell):
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+
+# Habilita os comandos curtos `griot` e `griot-web` no ambiente virtual
+pip install -e .
+
+# Opcional: instala `rich` para renderização aprimorada no terminal
+pip install -e ".[ui]"
 ```
 
 No Linux e macOS:
@@ -59,18 +61,19 @@ No Linux e macOS:
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+pip install -e .
 ```
 
-### 2. Configurar `.env` e `IDEIA.md`
+### 2. Configure o `.env` e o `IDEIA.md`
 
-Copie `.env.example` para `.env` e `IDEIA.example.md` para `IDEIA.md`:
+O repositório traz modelos prontos para configuração local sem expor credenciais nem anotações pessoais:
 
 ```powershell
 Copy-Item .env.example .env
 Copy-Item IDEIA.example.md IDEIA.md
 ```
 
-No `.env`, preencha `LLM_API_KEY` com a sua chave do Gemini:
+No `.env`, informe sua chave do Gemini em `LLM_API_KEY`:
 
 ```env
 LLM_PROVIDER=gemini
@@ -78,53 +81,97 @@ LLM_API_KEY=sua_chave_aqui
 LLM_MODEL=gemini-3.5-flash-lite
 ```
 
-Depois, edite o seu `IDEIA.md` local com o escopo do projeto que o Griot vai ajudar a construir.
+Depois, descreva no seu `IDEIA.md` o escopo do projeto que você quer construir neste ciclo. Se quiser apontar outra pasta segura como padrão sem passar `--dir` toda vez, defina `GRIOT_DIR=caminho/da/pasta` no `.env` ou nas variáveis de ambiente do sistema.
 
-Se quiser fixar outra pasta padrão sem passar `--dir` toda vez, adicione `GRIOT_DIR=caminho/da/pasta` no `.env` ou nas variáveis de ambiente do sistema.
+> **Privacidade no Git:** `.env`, `IDEIA.md`, `docs/prototipo/`, registros pessoais em `docs/ideias/` (exceto `docs/ideias/exemplo-ideia.md`) e a logo local em `src/griot/static/assets/griot-logo.png` já estão no `.gitignore`.
 
-### 3. Comandos principais
+---
+
+## Como executar
+
+### Comandos curtos (após `pip install -e .`)
 
 ```bash
-# Mostrar ajuda e opções disponíveis
-python -m src.griot.cli --help
+# Abrir o Griot no terminal usando a pasta segura padrão (docs/prototipo/)
+griot
 
-# Iniciar o Griot usando a pasta padrão (docs/prototipo/)
-python -m src.griot.cli
+# Subir a interface web local em http://127.0.0.1:8000
+griot --web
+# ou diretamente
+griot-web
 
-# Iniciar o Griot apontando para outra pasta permitida
-python -m src.griot.cli --dir sandbox/teste-griot
+# Definir outra pasta segura para a sessão
+griot --dir sandbox/teste-griot
+griot --web --dir sandbox/teste-griot
 ```
 
-Com `src` no `PYTHONPATH`, também é possível executar o pacote diretamente como módulo:
+### Atalho no Windows (PowerShell)
+
+Na raiz do repositório, você também pode usar o script `griot.ps1`, que detecta automaticamente o `.venv` e repassa todos os argumentos para o CLI sem duplicar lógica:
 
 ```powershell
-$env:PYTHONPATH="src"
-python -m griot --help
+.\griot.ps1
+.\griot.ps1 --web
+.\griot.ps1 --dir sandbox/teste-griot
 ```
 
-## Estrutura de arquivos
+### Execução direta via módulo Python
 
-- `AGENT.md`: regras fixas de conduta, fluxo de trabalho e segurança do Griot.
-- `IDEIA.example.md`: modelo de PRD do ciclo para copiar localmente como `IDEIA.md`.
-- `.env.example`: modelo de configuração sem credenciais reais para copiar como `.env`.
-- `requirements.txt`: dependências Python (`google-genai`, `python-dotenv` e `pytest`).
-- `docs/ideias/exemplo-ideia.md`: modelo versionado para registrar o histórico local de ideias em `docs/ideias/`.
-- `docs/prototipo/`: pasta padrão local (ignorada pelo Git) onde o protótipo alvo é gerado.
-- `src/griot/cli.py`: loop de conversa no terminal, suporte a `--help` e `--dir` e retry para erro 503.
-- `src/griot/contexto.py`: identifica a raiz do repositório e lê `AGENT.md` e `IDEIA.md`.
-- `src/griot/ferramentas.py`: trava física de diretório e confirmação humana antes de gravar.
-- `src/griot/__main__.py`: ponto de entrada para rodar com `python -m griot`.
+```bash
+# Ver ajuda e opções disponíveis
+python -m src.griot.cli --help
 
-## Próximos passos (v2+)
+# Abrir o CLI no terminal
+python -m src.griot.cli
 
-- **Interface web local:** criar um painel simples no navegador para revisar diffs e aprovar, editar ou cancelar mudanças visualmente.
-- **Modo de simulação (`--dry-run`):** avaliar um modo simulado para testar o fluxo de proposta, trava de diretório e aprovação sem precisar de chave de API.
+# Subir a interface web local
+python -m src.griot.web
+# ou
+python -m src.griot.cli --web
+```
 
-## Autoria / Criador
+---
 
-**Rodrigo Mateus Marques da Silva** (também conhecido como *Mateus* / *Rexona*)
+## Comandos da sessão no terminal
 
-Estudante de Sistemas de Informação (UVA), desenvolvedor em formação com foco em automação, IA aplicada e engenharia de software — estagiário de Desenvolvimento com IA no Mercado Eletrônico (via DiverseDEV/Ada Tech) e fundador da RM Tech Solutions.
+Durante uma conversa ativa no CLI, você pode usar comandos de barra para inspecionar o ambiente sem interromper o histórico:
+
+| Comando | O que faz |
+| :--- | :--- |
+| `/ajuda` ou `/?` | Lista todos os comandos disponíveis na sessão |
+| `/status` | Mostra o modelo ativo, a pasta segura e o modo de operação |
+| `/pasta` | Lista arquivos em modo somente leitura dentro da pasta segura ativa |
+| `/ideia` | Exibe resumo, tamanho e hash curto SHA-256 de `IDEIA.md` |
+| `/modelo` | Mostra o modelo ativo, o status da chave de API e a política de retry 503 |
+| `/limpar` | Limpa a tela do terminal mantendo o contexto da conversa |
+| `sair`, `exit` ou `quit` | Encerra a sessão com segurança |
+
+---
+
+## Estrutura do projeto
+
+- `pyproject.toml`: empacotamento em layout `src`, dependências e entry points `griot` e `griot-web`.
+- `griot.ps1`: atalho PowerShell que delega diretamente para `python -m src.griot.cli`.
+- `requirements.txt`: dependências principais (`google-genai`, `python-dotenv`, `fastapi`, `uvicorn` e `pytest`).
+- `AGENT.md`: padrões de engenharia e regras do projeto do usuário (contexto secundário).
+- `IDEIA.example.md` e `.env.example`: modelos versionados para configuração local.
+- `docs/ideias/`: caderno local para arquivar ciclos anteriores de ideias (mantém versionado apenas [exemplo-ideia.md](docs/ideias/exemplo-ideia.md)).
+- `docs/prototipo/`: pasta segura padrão onde o agente propõe e grava arquivos mediante aprovação.
+- `src/griot/identidade.py`: identidade base blindada (`IDENTIDADE_GRIOT`) e metadados de autoria (`AUTORIA_GRIOT`).
+- `src/griot/contexto.py`: leitura de `AGENT.md` e `IDEIA.md` e montagem do *system instruction* com precedência de `IDENTIDADE_GRIOT`.
+- `src/griot/ferramentas.py`: trava física de diretório, preparação de propostas e gravação supervisionada.
+- `src/griot/cli.py`: interface de terminal com wordmark geométrico, paleta Cerâmica e Mata, comandos de barra, retry 503 interativo e modo `--web`.
+- `src/griot/web.py`: servidor FastAPI local (`127.0.0.1:8000`) com APIs de chat, propostas, desfazer backup, pasta segura, edição com detecção de conflito em `IDEIA.md` e validação de imagens até 5 MB.
+- `src/griot/static/index.html`: interface web acessível em HTML, CSS e JS puros, com temas claro e escuro, painel de acessibilidade e cartões de aprovação com diff.
+- `src/griot/__main__.py`: ponto de entrada para execução como módulo `griot`.
+
+---
+
+## Autoria
+
+**Rodrigo Mateus Marques da Silva** (também conhecido como *Mateus* e *Rexona*)
+
+Estudante de Sistemas de Informação (UVA) e desenvolvedor em formação com foco em automação, IA aplicada e engenharia de software — estagiário de Desenvolvimento com IA no Mercado Eletrônico (via DiverseDEV e Ada Tech) e fundador da RM Tech Solutions.
 
 - **LinkedIn:** [linkedin.com/in/rodrigo-mateus-ti](https://www.linkedin.com/in/rodrigo-mateus-ti)
 - **GitHub:** [github.com/rodrigomateus-tech](https://github.com/rodrigomateus-tech)
