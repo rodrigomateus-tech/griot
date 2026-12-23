@@ -119,3 +119,12 @@ python -m griot --help
 
 - **Interface web local:** criar um painel simples no navegador para revisar diffs e aprovar, editar ou cancelar mudanças visualmente.
 - **Modo de simulação (`--dry-run`):** avaliar um modo simulado para testar o fluxo de proposta, trava de diretório e aprovação sem precisar de chave de API.
+
+## Autoria / Criador
+
+**Rodrigo Mateus Marques da Silva** (também conhecido como *Mateus* / *Rexona*)
+
+Estudante de Sistemas de Informação (UVA), desenvolvedor em formação com foco em automação, IA aplicada e engenharia de software — estagiário de Desenvolvimento com IA no Mercado Eletrônico (via DiverseDEV/Ada Tech) e fundador da RM Tech Solutions.
+
+- **LinkedIn:** [linkedin.com/in/rodrigo-mateus-ti](https://www.linkedin.com/in/rodrigo-mateus-ti)
+- **GitHub:** [github.com/rodrigomateus-tech](https://github.com/rodrigomateus-tech)
