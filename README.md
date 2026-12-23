@@ -13,7 +13,7 @@ Na tradição da África Ocidental, o *griot* (ou *griô*) é o guardião da mem
 A **v1** nasceu como um agente CLI enxuto no terminal com leitura de contexto e confirmação humana antes de gravar. Na **v2**, o Griot manteve o CLI intacto e ganhou uma arquitetura mais completa:
 
 - **Interface web local em FastAPI (`127.0.0.1:8000`):** experiência de chat em HTML, CSS e JavaScript puros, cartões de aprovação com diff linha a linha, desfazer backup, temas claro e escuro, painel de acessibilidade e anexos de imagem validados até 5 MB.
-- **Identidade blindada em código:** `IDENTIDADE_GRIOT` foi isolada em `src/griot/identidade.py` com autoridade máxima sobre `AGENT.md` e `IDEIA.md`.
+- **Separação entre identidade do agente e contexto do projeto:** as regras centrais do Griot passaram a ficar em código (`src/griot/identidade.py`), deixando `AGENT.md` e `IDEIA.md` dedicados apenas ao projeto do usuário.
 - **Editor de `IDEIA.md` com detecção de conflito:** verificação de hash SHA-256 e `mtime` no disco, respondendo com HTTP `409` caso o arquivo tenha mudado externamente.
 - **Terminal v2 e comandos curtos:** wordmark geométrico na paleta Cerâmica e Mata, comandos de barra (`/ajuda`, `/pasta`, `/ideia`, `/modelo`, `/limpar`), retry 503 interativo e entrada simplificada via `griot`, `griot --web`, `griot-web` e `.\griot.ps1`.
 - **Testes automatizados com `pytest`:** suíte dedicada em `tests/` cobrindo trava física, precedência de identidade, CLI e rotas da API FastAPI.
@@ -27,7 +27,7 @@ Em vez de confiar apenas em instruções de texto para conter o modelo, o Griot 
 - **Duas interfaces sobre o mesmo núcleo:** você escolhe entre trabalhar no terminal (CLI minimalista com suporte opcional a `rich` e fallback limpo em ANSI ou ASCII puro) ou na interface web local em FastAPI (`127.0.0.1:8000`), construída em HTML, CSS e JavaScript puros, sem etapa de build, com temas claro e escuro, painel de acessibilidade e anexos de imagem de até 5 MB.
 - **Aprovação humana obrigatória:** sempre que o modelo propõe criar ou alterar um arquivo, a execução pausa e mostra o caminho, o resumo e a prévia (com diff linha a linha na interface web). Você decide se quer **Aprovar** (`A`), **Editar** antes de gravar (`E`) ou **Cancelar** (`C`).
 - **Trava física de escrita em `src/griot/ferramentas.py`:** toda proposta passa por `resolver_caminho_seguro` antes mesmo de ir para a prévia e é revalidada em `gravar_arquivo_aprovado` no instante da gravação. Por padrão, apenas `docs/prototipo/` aceita escrita (configurável por `--dir` ou pela variável `GRIOT_DIR`). Qualquer tentativa de usar `..`, caminhos absolutos, prefixos de unidade ou tocar áreas protegidas (`src`, `.env`, `.git`, `.venv`, `AGENT.md`, `IDEIA.md`, `requirements.txt` e a própria raiz) é recusada automaticamente.
-- **Identidade blindada em `src/griot/identidade.py` e `src/griot/contexto.py`:** a constante `IDENTIDADE_GRIOT` entra sempre no topo do *system instruction* com autoridade máxima. Os arquivos `AGENT.md` (padrões do projeto) e `IDEIA.md` (requisitos do ciclo atual) entram em seguida como contexto secundário, sem poder para redefinir o papel do agente nem desativar as travas de segurança.
+- **Identidade base separada em `src/griot/identidade.py` e `src/griot/contexto.py`:** as diretrizes fixas do Griot entram sempre no início do *system instruction*, acima de `AGENT.md` (padrões do projeto) e `IDEIA.md` (requisitos do ciclo atual). Essa separação atua como defesa em profundidade contra sobrescritas de contexto, enquanto a trava física em `src/griot/ferramentas.py` garante o bloqueio determinístico no disco.
 - **Edição segura de `IDEIA.md` com detecção de conflito:** na interface web, a gaveta de edição de `IDEIA.md` acompanha o hash SHA-256 e a data de modificação (`mtime`) do arquivo no disco. Se você editar o arquivo por fora (no VS Code ou terminal), o servidor responde com HTTP `409`, evita sobrescrita acidental e oferece comparação direta antes de salvar.
 - **Resiliência contra `503 UNAVAILABLE`:** quando a API do Gemini fica temporariamente sobrecarregada, o Griot faz retentativas automáticas com intervalos crescentes (`1s`, `2s` e `4s`) e preserva sua mensagem, permitindo **Tentar agora** ou **Parar** tanto no terminal quanto na interface web.
 
@@ -165,7 +165,7 @@ Durante uma conversa ativa no CLI, você pode usar comandos de barra para inspec
 - `IDEIA.example.md` e `.env.example`: modelos versionados para configuração local.
 - `docs/ideias/`: caderno local para arquivar ciclos anteriores de ideias (mantém versionado apenas [exemplo-ideia.md](docs/ideias/exemplo-ideia.md)).
 - `docs/prototipo/`: pasta segura padrão onde o agente propõe e grava arquivos mediante aprovação.
-- `src/griot/identidade.py`: identidade base blindada (`IDENTIDADE_GRIOT`) e metadados de autoria (`AUTORIA_GRIOT`).
+- `src/griot/identidade.py`: identidade base do agente (`IDENTIDADE_GRIOT`) e metadados de autoria (`AUTORIA_GRIOT`).
 - `src/griot/contexto.py`: leitura de `AGENT.md` e `IDEIA.md` e montagem do *system instruction* com precedência de `IDENTIDADE_GRIOT`.
 - `src/griot/ferramentas.py`: trava física de diretório, preparação de propostas e gravação supervisionada.
 - `src/griot/cli.py`: interface de terminal com wordmark geométrico, paleta Cerâmica e Mata, comandos de barra, retry 503 interativo e modo `--web`.
