@@ -23,17 +23,13 @@ Em vez de confiar apenas em instruções de texto para conter o modelo, o Griot 
 
 ## Demonstração visual
 
-Os prints oficiais da versão atual ficam organizados em `docs/assets/`:
+### Interface web local
 
-- **Interface web local (`http://127.0.0.1:8000`):** `docs/assets/web-ui.png`
-- **Sessão no terminal com o wordmark limpo do Griot:** `docs/assets/cli-session.png`
-
-```markdown
 ![Interface web local do Griot](docs/assets/web-ui.png)
-![Sessão do Griot no terminal](docs/assets/cli-session.png)
-```
 
-Para adicionar os prints após rodar localmente, salve as capturas exatamente nesses dois caminhos em `docs/assets/` e substitua o bloco acima pelas imagens diretas.
+### Sessão no terminal
+
+![Sessão do Griot no terminal](docs/assets/cli-session.png)
 
 ---
 
@@ -171,7 +167,7 @@ Durante uma conversa ativa no CLI, você pode usar comandos de barra para inspec
 
 **Rodrigo Mateus Marques da Silva** (também conhecido como *Mateus* e *Rexona*)
 
-Estudante de Sistemas de Informação (UVA) e desenvolvedor em formação com foco em automação, IA aplicada e engenharia de software — estagiário de Desenvolvimento com IA no Mercado Eletrônico (via DiverseDEV e Ada Tech) e fundador da RM Tech Solutions.
+Estudante de Sistemas de Informação (UVA) e desenvolvedor em formação com foco em automação, IA aplicada e engenharia de software - estagiário de Desenvolvimento com IA no Mercado Eletrônico (via DiverseDEV e Ada Tech) e fundador da RM Tech Solutions.
 
 - **LinkedIn:** [linkedin.com/in/rodrigo-mateus-ti](https://www.linkedin.com/in/rodrigo-mateus-ti)
 - **GitHub:** [github.com/rodrigomateus-tech](https://github.com/rodrigomateus-tech)
