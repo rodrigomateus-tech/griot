@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "griot"
-version = "0.2.0"
+version = "2.0.0"
 description = "Griot — agente de engenharia supervisionado (human-in-the-loop) em CLI e interface web local."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -31,3 +31,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 griot = ["static/*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

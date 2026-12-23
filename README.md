@@ -1,10 +1,22 @@
-# Griot
+# Griot v2
 
 Usar modelos de linguagem para programar costuma trazer um dilema direto: quanto mais autonomia você entrega ao agente, maior o risco de ele sobrescrever arquivos sensíveis, fugir do escopo combinado ou aplicar mudanças silenciosas no repositório.
 
-O **Griot** nasceu do zero, em **Python e FastAPI**, justamente para resolver esse problema. Ele é um projeto de engenharia de software supervisionada focado em **execução assistida por LLM com aprovação humana explícita (*human-in-the-loop*) e isolamento físico de escrita**.
+O **Griot v2** nasceu do zero, em **Python e FastAPI**, justamente para resolver esse problema. Ele é um projeto de engenharia de software supervisionada focado em **execução assistida por LLM com aprovação humana explícita (*human-in-the-loop*) e isolamento físico de escrita**.
 
 Na tradição da África Ocidental, o *griot* (ou *griô*) é o guardião da memória coletiva, responsável por preservar a história e manter a continuidade entre gerações. Levado para o desenvolvimento de software, o agente lê o contexto do projeto, mantém a coerência entre cada decisão e propõe código de forma transparente — mas nunca grava nada sem a sua permissão.
+
+---
+
+## O que mudou da v1 para a v2
+
+A **v1** nasceu como um agente CLI enxuto no terminal com leitura de contexto e confirmação humana antes de gravar. Na **v2**, o Griot manteve o CLI intacto e ganhou uma arquitetura mais completa:
+
+- **Interface web local em FastAPI (`127.0.0.1:8000`):** experiência de chat em HTML, CSS e JavaScript puros, cartões de aprovação com diff linha a linha, desfazer backup, temas claro e escuro, painel de acessibilidade e anexos de imagem validados até 5 MB.
+- **Identidade blindada em código:** `IDENTIDADE_GRIOT` foi isolada em `src/griot/identidade.py` com autoridade máxima sobre `AGENT.md` e `IDEIA.md`.
+- **Editor de `IDEIA.md` com detecção de conflito:** verificação de hash SHA-256 e `mtime` no disco, respondendo com HTTP `409` caso o arquivo tenha mudado externamente.
+- **Terminal v2 e comandos curtos:** wordmark geométrico na paleta Cerâmica e Mata, comandos de barra (`/ajuda`, `/pasta`, `/ideia`, `/modelo`, `/limpar`), retry 503 interativo e entrada simplificada via `griot`, `griot --web`, `griot-web` e `.\griot.ps1`.
+- **Testes automatizados com `pytest`:** suíte dedicada em `tests/` cobrindo trava física, precedência de identidade, CLI e rotas da API FastAPI.
 
 ---
 
@@ -160,6 +172,19 @@ Durante uma conversa ativa no CLI, você pode usar comandos de barra para inspec
 - `src/griot/web.py`: servidor FastAPI local (`127.0.0.1:8000`) com APIs de chat, propostas, desfazer backup, pasta segura, edição com detecção de conflito em `IDEIA.md` e validação de imagens até 5 MB.
 - `src/griot/static/index.html`: interface web acessível em HTML, CSS e JS puros, com temas claro e escuro, painel de acessibilidade e cartões de aprovação com diff.
 - `src/griot/__main__.py`: ponto de entrada para execução como módulo `griot`.
+- `tests/`: suíte automatizada em `pytest` cobrindo trava física, precedência de identidade, CLI e endpoints da interface web.
+
+---
+
+## Testes automatizados
+
+A suíte em `tests/` valida as travas de segurança e o comportamento do CLI e da API FastAPI sem depender de chamadas externas à API do Gemini nem alterar seu `IDEIA.md` local:
+
+```powershell
+pytest -v
+```
+
+Os testes cobrem bloqueio de *path traversal* e áreas protegidas em `src/griot/ferramentas.py`, precedência de `IDENTIDADE_GRIOT` contra *prompt injection*, comandos e modo `NO_COLOR` do CLI, validação de imagens (`400` e `413`), conflito `409` em `IDEIA.md` e o ciclo completo de aprovação e desfazer na API web.
 
 ---
 
