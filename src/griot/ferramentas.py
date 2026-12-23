@@ -158,7 +158,7 @@ def resolver_caminho_seguro(
     return destino
 
 
-def _formatar_previa(conteudo: str, max_linhas: int = 15, max_chars: int = 1000) -> str:
+def formatar_previa(conteudo: str, max_linhas: int = 15, max_chars: int = 1000) -> str:
     if not conteudo:
         return "(arquivo vazio)"
 
@@ -174,6 +174,65 @@ def _formatar_previa(conteudo: str, max_linhas: int = 15, max_chars: int = 1000)
         previa += "\n... (prévia truncada)"
 
     return previa
+
+
+def _formatar_previa(conteudo: str, max_linhas: int = 15, max_chars: int = 1000) -> str:
+    return formatar_previa(conteudo, max_linhas=max_linhas, max_chars=max_chars)
+
+
+def _caminho_exibicao(destino: Path) -> str:
+    raiz = raiz_projeto().resolve()
+    return (
+        destino.relative_to(raiz).as_posix()
+        if destino.is_relative_to(raiz)
+        else destino.as_posix()
+    )
+
+
+def preparar_proposta_arquivo(
+    caminho_relativo: str,
+    conteudo: str,
+    resumo: str,
+    base_dir: Path | str | None = None,
+) -> tuple[Path, dict[str, object]]:
+    """Valida o caminho na trava física e monta os metadados da proposta sem gravar."""
+    destino = resolver_caminho_seguro(caminho_relativo, base_dir=base_dir)
+    rel_exibicao = _caminho_exibicao(destino)
+    existe = destino.exists()
+    acao = "Sobrescrever arquivo existente" if existe else "Criar novo arquivo"
+    tamanho_bytes = len(conteudo.encode("utf-8"))
+    qtd_linhas = len(conteudo.splitlines()) if conteudo else 0
+    previa = formatar_previa(conteudo)
+
+    metadados: dict[str, object] = {
+        "caminho_relativo": caminho_relativo,
+        "caminho": rel_exibicao,
+        "existe": existe,
+        "acao": acao,
+        "resumo": (resumo or "").strip() or "(sem resumo)",
+        "tamanho_chars": len(conteudo),
+        "tamanho_bytes": tamanho_bytes,
+        "qtd_linhas": qtd_linhas,
+        "previa": previa,
+    }
+    return destino, metadados
+
+
+def gravar_arquivo_aprovado(
+    caminho_relativo: str,
+    conteudo: str,
+    base_dir: Path | str | None = None,
+) -> dict[str, str]:
+    """Revalida a trava física de diretório e grava o arquivo aprovado em UTF-8."""
+    destino = resolver_caminho_seguro(caminho_relativo, base_dir=base_dir)
+    rel_exibicao = _caminho_exibicao(destino)
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    destino.write_text(conteudo, encoding="utf-8")
+    return {
+        "status": "gravado",
+        "caminho": rel_exibicao,
+        "mensagem": f"Arquivo gravado com sucesso em {rel_exibicao}.",
+    }
 
 
 def _ler_confirmacao() -> str:
@@ -208,28 +267,24 @@ def propor_e_gravar_arquivo(
         resumo: Resumo curto da criação ou alteração proposta.
     """
     try:
-        destino = resolver_caminho_seguro(caminho_relativo)
+        _, metadados = preparar_proposta_arquivo(caminho_relativo, conteudo, resumo)
     except ValueError as erro:
         mensagem = str(erro)
         print(f"\n[BLOQUEADO] {mensagem}")
         return {"status": "bloqueado", "mensagem": mensagem}
 
-    raiz = raiz_projeto().resolve()
-    rel_exibicao = (
-        destino.relative_to(raiz).as_posix()
-        if destino.is_relative_to(raiz)
-        else destino.as_posix()
-    )
-    acao = "Sobrescrever arquivo existente" if destino.exists() else "Criar novo arquivo"
-    tamanho_bytes = len(conteudo.encode("utf-8"))
-    qtd_linhas = len(conteudo.splitlines()) if conteudo else 0
-    previa = _formatar_previa(conteudo)
+    rel_exibicao = str(metadados["caminho"])
+    acao = str(metadados["acao"])
+    resumo_exibicao = str(metadados["resumo"])
+    tamanho_bytes = int(metadados["tamanho_bytes"])
+    qtd_linhas = int(metadados["qtd_linhas"])
+    previa = str(metadados["previa"])
 
     print("\n" + "=" * 60)
     print("PROPOSTA DE ESCRITA (Human-in-the-loop)")
     print(f"Arquivo : {rel_exibicao}")
     print(f"Ação    : {acao}")
-    print(f"Resumo  : {resumo.strip() or '(sem resumo)'}")
+    print(f"Resumo  : {resumo_exibicao}")
     print(f"Tamanho : {len(conteudo)} caracteres | {tamanho_bytes} bytes (UTF-8) | {qtd_linhas} linha(s)")
     print("-" * 60)
     print("Prévia do conteúdo:")
@@ -239,14 +294,9 @@ def propor_e_gravar_arquivo(
     decisao = _ler_confirmacao()
 
     if decisao == "a":
-        destino.parent.mkdir(parents=True, exist_ok=True)
-        destino.write_text(conteudo, encoding="utf-8")
-        print(f"[APROVADO] Arquivo gravado em: {rel_exibicao}")
-        return {
-            "status": "gravado",
-            "caminho": rel_exibicao,
-            "mensagem": f"Arquivo gravado com sucesso em {rel_exibicao}.",
-        }
+        resultado = gravar_arquivo_aprovado(caminho_relativo, conteudo)
+        print(f"[APROVADO] Arquivo gravado em: {resultado['caminho']}")
+        return resultado
 
     if decisao == "e":
         try:

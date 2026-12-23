@@ -1,13 +1,15 @@
 import argparse
+from collections.abc import Callable
 import os
 import sys
 import time
+from typing import Any
 
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
-from .contexto import carregar_contexto, raiz_projeto
+from .contexto import carregar_contexto, montar_system_instruction, raiz_projeto
 from .ferramentas import (
     DIR_PADRAO,
     configurar_diretorio_permitido,
@@ -33,34 +35,28 @@ def criar_parser() -> argparse.ArgumentParser:
             f"(fallback: variável de ambiente GRIOT_DIR; padrão: {DIR_PADRAO})."
         ),
     )
+    parser.add_argument(
+        "--web",
+        action="store_true",
+        help="Inicia a interface web local do Grioti em 127.0.0.1:8000.",
+    )
+    parser.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="Host do servidor web local quando --web é utilizado (padrão: 127.0.0.1).",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=8000,
+        help="Porta do servidor web local quando --web é utilizado (padrão: 8000).",
+    )
     return parser
 
 
 def resolver_dir_configurado(dir_cli: str | None) -> str:
     valor = (dir_cli or os.getenv("GRIOT_DIR") or DIR_PADRAO).strip()
     return valor or DIR_PADRAO
-
-
-def montar_system_instruction(
-    agent_txt: str,
-    ideia_txt: str,
-    diretorio_alvo: str = DIR_PADRAO,
-) -> str:
-    return (
-        "# AGENT.md\n\n"
-        f"{agent_txt.strip()}\n\n"
-        "---\n\n"
-        "# IDEIA.md\n\n"
-        f"{ideia_txt.strip()}\n\n"
-        "---\n\n"
-        "# Ferramentas Disponíveis neste CLI\n"
-        f"- Diretório permitido configurado na sessão (`--dir`/`GRIOT_DIR`): `{diretorio_alvo}`.\n"
-        "- Você tem acesso apenas à ferramenta `propor_e_gravar_arquivo(caminho_relativo, conteudo, resumo)`.\n"
-        f"- Ela grava arquivos exclusivamente dentro de `{diretorio_alvo}` e bloqueia qualquer caminho fora dessa pasta.\n"
-        "- A própria ferramenta exibe prévia no terminal e pede confirmação humana `[A] Aprovar | [E] Editar | [C] Cancelar` antes de gravar.\n"
-        f"- Quando o operador pedir para criar ou alterar um arquivo em `{diretorio_alvo}`, chame `propor_e_gravar_arquivo` diretamente e respeite o status retornado (`gravado`, `cancelado`, `editar` ou `bloqueado`).\n"
-        "- Nunca tente gravar em `src/`, `.env`, `AGENT.md` ou `IDEIA.md`."
-    )
 
 
 def carregar_config() -> tuple[str, str]:
@@ -99,19 +95,26 @@ def _eh_erro_503(erro: Exception) -> bool:
     return "503" in texto and "UNAVAILABLE" in texto
 
 
-def enviar_com_retry(chat, mensagem: str):
+def enviar_com_retry(
+    chat,
+    mensagem: Any,
+    on_retry: Callable[[int, int, int], None] | None = None,
+):
     for tentativa, espera in enumerate((*ESPERAS_RETRY_503, None), start=1):
         try:
             return chat.send_message(mensagem)
         except Exception as erro:
             if not _eh_erro_503(erro) or espera is None:
                 raise
-            print(
-                f"\n[Aviso] API temporariamente indisponível (503). "
-                f"Retentativa {tentativa}/{len(ESPERAS_RETRY_503)} em {espera}s...",
-                file=sys.stderr,
-                flush=True,
-            )
+            if on_retry is not None:
+                on_retry(tentativa, len(ESPERAS_RETRY_503), espera)
+            else:
+                print(
+                    f"\n[Aviso] API temporariamente indisponível (503). "
+                    f"Retentativa {tentativa}/{len(ESPERAS_RETRY_503)} em {espera}s...",
+                    file=sys.stderr,
+                    flush=True,
+                )
             time.sleep(espera)
 
 
@@ -122,6 +125,22 @@ def executar_cli(argv: list[str] | None = None) -> int:
         sys.stderr.reconfigure(errors="replace")
 
     args = criar_parser().parse_args(argv)
+
+    if args.web:
+        try:
+            from .web import executar_web
+        except ModuleNotFoundError as erro:
+            print(
+                f"Dependência ausente para o modo web ({erro.name}). "
+                "Instale as dependências com: pip install -r requirements.txt",
+                file=sys.stderr,
+            )
+            return 1
+        return executar_web(
+            diretorio_alvo=args.diretorio_alvo,
+            host=args.host,
+            port=args.port,
+        )
 
     try:
         agent_txt, ideia_txt = carregar_contexto()

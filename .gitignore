@@ -9,3 +9,4 @@ IDEIA.md
 docs/prototipo/
 docs/ideias/*
 !docs/ideias/exemplo-ideia.md
+src/griot/static/assets/griot-logo.png
